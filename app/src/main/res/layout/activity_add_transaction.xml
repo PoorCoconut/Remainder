@@ -75,13 +75,23 @@
             android:padding="8dp"/>
     </LinearLayout>
 
-    <!-- [Account] [Category] [Want toggle — hidden for Income] -->
+    <!--
+        ══ PICKER ROW ══════════════════════════════════════════════════════
+
+        Three slots sit side-by-side. Their visibility changes per type:
+
+        Income   → [Account] [Category]  [——hidden——]
+        Expense  → [Account] [Category]  [Want toggle]
+        Transfer → [Account] [——hidden——] [——hidden——]
+                   + layoutTransferRow below replaces slots 2 & 3
+    -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:layout_marginBottom="8dp">
 
+        <!-- Slot 1: always-visible "From" account -->
         <Button
             android:id="@+id/buttonAccount"
             android:layout_width="0dp"
@@ -92,21 +102,26 @@
             android:backgroundTint="#FFFFFF"
             android:layout_marginEnd="4dp"/>
 
-        <Button
-            android:id="@+id/buttonCategory"
+        <!-- Slot 2: Category (hidden during Transfer) -->
+        <LinearLayout
+            android:id="@+id/layoutCategoryColumn"
             android:layout_width="0dp"
             android:layout_weight="1"
             android:layout_height="60dp"
-            android:text="Category"
-            android:textColor="#1B3668"
-            android:backgroundTint="#FFFFFF"
+            android:orientation="vertical"
             android:layout_marginStart="4dp"
-            android:layout_marginEnd="4dp"/>
+            android:layout_marginEnd="4dp">
 
-        <!--
-            Want column — the entire LinearLayout is GONE when Income is selected.
-            layoutWantColumn is what the Activity toggles via showWantToggle().
-        -->
+            <Button
+                android:id="@+id/buttonCategory"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:text="Category"
+                android:textColor="#1B3668"
+                android:backgroundTint="#FFFFFF"/>
+        </LinearLayout>
+
+        <!-- Slot 3: Want toggle (Expense only) -->
         <LinearLayout
             android:id="@+id/layoutWantColumn"
             android:layout_width="0dp"
@@ -137,6 +152,44 @@
                 android:stateListAnimator="@null"/>
 
         </LinearLayout>
+
+    </LinearLayout>
+
+    <!--
+        ══ TRANSFER ROW ════════════════════════════════════════════════════
+        Shown ONLY when Transfer is selected (GONE otherwise).
+        Occupies the same vertical space as the two hidden slots above.
+        Displays:  [→]  [To Account button]
+    -->
+    <LinearLayout
+        android:id="@+id/layoutTransferRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="8dp"
+        android:visibility="gone">
+
+        <!-- Arrow label -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="60dp"
+            android:gravity="center"
+            android:text="→"
+            android:textColor="#1B3668"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:paddingHorizontal="8dp"/>
+
+        <!-- "To" account picker button -->
+        <Button
+            android:id="@+id/buttonAccountTo"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="60dp"
+            android:text="To Account"
+            android:textColor="#1B3668"
+            android:backgroundTint="#FFFFFF"/>
 
     </LinearLayout>
 

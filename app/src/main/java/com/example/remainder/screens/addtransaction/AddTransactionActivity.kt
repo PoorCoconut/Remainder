@@ -26,7 +26,10 @@ class AddTransactionActivity : Activity(), AddTransactionContract.View {
     private lateinit var textTransfer: TextView
     private lateinit var buttonAccount: Button
     private lateinit var buttonCategory: Button
-    private lateinit var layoutWantColumn: LinearLayout  // the whole third column — toggled GONE/VISIBLE
+    private lateinit var buttonAccountTo: Button        // Transfer: "To" account
+    private lateinit var layoutWantColumn: LinearLayout // Expense only — Want toggle
+    private lateinit var layoutTransferRow: LinearLayout // Transfer only — second account slot
+    private lateinit var layoutCategoryColumn: LinearLayout // hidden during Transfer
     private lateinit var buttonWantToggle: Button
     private lateinit var editNotes: EditText
     private lateinit var textAmount: TextView
@@ -61,34 +64,37 @@ class AddTransactionActivity : Activity(), AddTransactionContract.View {
         loggedInUsername  = intent.getStringExtra(NavHelper.EXTRA_USERNAME) ?: ""
         val transactionId = intent.getStringExtra(EXTRA_TRANSACTION_ID)
 
-        buttonCancel     = getButtonView(R.id.buttonCancel)
-        buttonSave       = getButtonView(R.id.buttonSave)
-        textIncome       = findViewById(R.id.textIncome)
-        textExpense      = findViewById(R.id.textExpense)
-        textTransfer     = findViewById(R.id.textTransfer)
-        buttonAccount    = getButtonView(R.id.buttonAccount)
-        buttonCategory   = getButtonView(R.id.buttonCategory)
-        layoutWantColumn = findViewById(R.id.layoutWantColumn)
-        buttonWantToggle = getButtonView(R.id.buttonWantToggle)
-        editNotes        = findViewById(R.id.editNotes)
-        textAmount       = findViewById(R.id.textAmount)
-        buttonBackspace  = getButtonView(R.id.buttonBackspace)
-        buttonPlus       = getButtonView(R.id.buttonPlus)
-        buttonMinus      = getButtonView(R.id.buttonMinus)
-        buttonMultiply   = getButtonView(R.id.buttonMultiply)
-        buttonDivide     = getButtonView(R.id.buttonDivide)
-        buttonEqual      = getButtonView(R.id.buttonEqual)
-        button0          = getButtonView(R.id.button0)
-        button1          = getButtonView(R.id.button1)
-        button2          = getButtonView(R.id.button2)
-        button3          = getButtonView(R.id.button3)
-        button4          = getButtonView(R.id.button4)
-        button5          = getButtonView(R.id.button5)
-        button6          = getButtonView(R.id.button6)
-        button7          = getButtonView(R.id.button7)
-        button8          = getButtonView(R.id.button8)
-        button9          = getButtonView(R.id.button9)
-        buttonDot        = getButtonView(R.id.buttonDot)
+        buttonCancel         = getButtonView(R.id.buttonCancel)
+        buttonSave           = getButtonView(R.id.buttonSave)
+        textIncome           = findViewById(R.id.textIncome)
+        textExpense          = findViewById(R.id.textExpense)
+        textTransfer         = findViewById(R.id.textTransfer)
+        buttonAccount        = getButtonView(R.id.buttonAccount)
+        buttonCategory       = getButtonView(R.id.buttonCategory)
+        buttonAccountTo      = getButtonView(R.id.buttonAccountTo)
+        layoutWantColumn     = findViewById(R.id.layoutWantColumn)
+        layoutTransferRow    = findViewById(R.id.layoutTransferRow)
+        layoutCategoryColumn = findViewById(R.id.layoutCategoryColumn)
+        buttonWantToggle     = getButtonView(R.id.buttonWantToggle)
+        editNotes            = findViewById(R.id.editNotes)
+        textAmount           = findViewById(R.id.textAmount)
+        buttonBackspace      = getButtonView(R.id.buttonBackspace)
+        buttonPlus           = getButtonView(R.id.buttonPlus)
+        buttonMinus          = getButtonView(R.id.buttonMinus)
+        buttonMultiply       = getButtonView(R.id.buttonMultiply)
+        buttonDivide         = getButtonView(R.id.buttonDivide)
+        buttonEqual          = getButtonView(R.id.buttonEqual)
+        button0              = getButtonView(R.id.button0)
+        button1              = getButtonView(R.id.button1)
+        button2              = getButtonView(R.id.button2)
+        button3              = getButtonView(R.id.button3)
+        button4              = getButtonView(R.id.button4)
+        button5              = getButtonView(R.id.button5)
+        button6              = getButtonView(R.id.button6)
+        button7              = getButtonView(R.id.button7)
+        button8              = getButtonView(R.id.button8)
+        button9              = getButtonView(R.id.button9)
+        buttonDot            = getButtonView(R.id.buttonDot)
 
         presenter = AddTransactionPresenter(this, AddTransactionModel(), applicationContext)
 
@@ -101,6 +107,7 @@ class AddTransactionActivity : Activity(), AddTransactionContract.View {
 
         buttonAccount.setOnClickListener    { presenter.onAccountPickerRequested() }
         buttonCategory.setOnClickListener   { presenter.onCategoryPickerRequested() }
+        buttonAccountTo.setOnClickListener  { presenter.onAccountToPickerRequested() }
         buttonWantToggle.setOnClickListener { presenter.onWantToggleClicked() }
 
         button0.setOnClickListener { presenter.onDigitPressed("0") }
@@ -124,7 +131,7 @@ class AddTransactionActivity : Activity(), AddTransactionContract.View {
         presenter.onViewReady(transactionId)
     }
 
-    //Contract Stuff
+    // ── AddTransactionContract.View ───────────────────────────────────────
 
     override fun getLoggedInUsername(): String = loggedInUsername
     override fun getEnteredNotes(): String     = editNotes.text.toString()
@@ -133,8 +140,8 @@ class AddTransactionActivity : Activity(), AddTransactionContract.View {
     override fun setAmountDisplay(value: String)          { textAmount.text = value }
     override fun setAccountButtonLabel(account: String)   { buttonAccount.text = account }
     override fun setCategoryButtonLabel(category: String) { buttonCategory.text = category }
-
-    override fun setNotesField(notes: String) { editNotes.setText(notes) }
+    override fun setAccountToButtonLabel(account: String) { buttonAccountTo.text = account }
+    override fun setNotesField(notes: String)             { editNotes.setText(notes) }
 
     override fun setScreenTitle(title: String) {
         buttonSave.text = if (title.contains("Edit")) "✓ UPDATE" else "✓ SAVE"
@@ -160,12 +167,26 @@ class AddTransactionActivity : Activity(), AddTransactionContract.View {
         layoutWantColumn.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
+    /**
+     * Swaps between the normal [Category][Want] columns and the Transfer
+     * [→ AccountTo] row.
+     *
+     * isTransfer = true  → hide category + want, show "To" account button
+     * isTransfer = false → show category (+ want handled separately), hide "To"
+     */
+    override fun showTransferLayout(isTransfer: Boolean) {
+        layoutCategoryColumn.visibility = if (isTransfer) View.GONE    else View.VISIBLE
+        layoutTransferRow.visibility    = if (isTransfer) View.VISIBLE  else View.GONE
+        // Want is always hidden during Transfer (handled by showWantToggle separately)
+        if (isTransfer) layoutWantColumn.visibility = View.GONE
+    }
+
     override fun showMessage(message: String) = toast(message)
     override fun closeScreen()                = finish()
 
     override fun showAccountPicker(accounts: List<String>) {
         AlertDialog.Builder(this)
-            .setTitle("Choose Account")
+            .setTitle("From Account")
             .setItems(accounts.toTypedArray()) { _, i -> presenter.onAccountSelected(accounts[i]) }
             .setNegativeButton("Cancel", null)
             .show()
@@ -175,6 +196,14 @@ class AddTransactionActivity : Activity(), AddTransactionContract.View {
         AlertDialog.Builder(this)
             .setTitle("Choose Category")
             .setItems(categories.toTypedArray()) { _, i -> presenter.onCategorySelected(categories[i]) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    override fun showAccountToPicker(accounts: List<String>) {
+        AlertDialog.Builder(this)
+            .setTitle("To Account")
+            .setItems(accounts.toTypedArray()) { _, i -> presenter.onAccountToSelected(accounts[i]) }
             .setNegativeButton("Cancel", null)
             .show()
     }

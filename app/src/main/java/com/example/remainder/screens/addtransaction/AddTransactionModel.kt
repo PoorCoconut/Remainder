@@ -8,7 +8,7 @@ import java.util.UUID
 
 class AddTransactionModel {
 
-    //Profile Data
+    // ── Profile data ──────────────────────────────────────────────────────
 
     fun getAccountNames(context: Context, username: String): List<String> {
         return UserProfileRepository.loadProfile(context, username).accounts.map { it.name }
@@ -16,8 +16,9 @@ class AddTransactionModel {
 
     /**
      * Returns the correct category list for the given transaction type.
-     * Income → incomeCategories  (Salary, Allowance, Bonus, …)
-     * Expense / Transfer → categories  (Food, Supplies, Personal, …)
+     * Income   → incomeCategories  (Salary, Allowance, Bonus, …)
+     * Expense  → categories        (Food, Supplies, Personal, …)
+     * Transfer → no categories needed; caller should not show the picker
      */
     fun getCategories(context: Context, username: String, type: String): List<String> {
         val profile = UserProfileRepository.loadProfile(context, username)
@@ -28,7 +29,7 @@ class AddTransactionModel {
         }
     }
 
-    //Add Transaction stuff
+    // ── Save ──────────────────────────────────────────────────────────────
 
     fun saveTransaction(
         context: Context,
@@ -40,8 +41,8 @@ class AddTransactionModel {
         amount: Double,
         notes: String
     ): Transaction {
-        val transaction = Transaction(
-            id        = UUID.randomUUID().toString(),
+        return saveTransactionWithTimestamp(
+            context   = context,
             username  = username,
             type      = type,
             account   = account,
@@ -51,12 +52,41 @@ class AddTransactionModel {
             notes     = notes,
             timestamp = System.currentTimeMillis()
         )
+    }
+
+    /**
+     * Saves a transaction with an explicit timestamp.
+     * Used by Transfer saves so both legs share the same timestamp and
+     * appear together in the transaction list.
+     */
+    fun saveTransactionWithTimestamp(
+        context: Context,
+        username: String,
+        type: String,
+        account: String,
+        category: String,
+        tag: String,
+        amount: Double,
+        notes: String,
+        timestamp: Long
+    ): Transaction {
+        val transaction = Transaction(
+            id        = UUID.randomUUID().toString(),
+            username  = username,
+            type      = type,
+            account   = account,
+            category  = category,
+            tag       = tag,
+            amount    = amount,
+            notes     = notes,
+            timestamp = timestamp
+        )
         TransactionRepository.addTransaction(context, transaction)
         applyBalanceDelta(context, username, account, type, amount)
         return transaction
     }
 
-    //Edit transaction stuff
+    // ── Edit ──────────────────────────────────────────────────────────────
 
     fun loadTransaction(context: Context, id: String): Transaction? {
         return TransactionRepository.findById(context, id)
@@ -100,10 +130,10 @@ class AddTransactionModel {
     private fun applyBalanceDelta(
         context: Context, username: String, account: String, type: String, amount: Double
     ) {
-        val delta = when (type) {
-            "Income"  ->  amount
-            "Expense" -> -amount
-            else      ->  0.0
+        val delta = when {
+            type.equals("Income",  ignoreCase = true) ->  amount
+            type.equals("Expense", ignoreCase = true) -> -amount
+            else -> 0.0
         }
         if (delta != 0.0) {
             UserProfileRepository.adjustAccountBalance(context, username, account, delta)
@@ -113,10 +143,10 @@ class AddTransactionModel {
     private fun reverseBalanceDelta(
         context: Context, username: String, account: String, type: String, amount: Double
     ) {
-        val delta = when (type) {
-            "Income"  -> -amount
-            "Expense" ->  amount
-            else      ->  0.0
+        val delta = when {
+            type.equals("Income",  ignoreCase = true) -> -amount
+            type.equals("Expense", ignoreCase = true) ->  amount
+            else -> 0.0
         }
         if (delta != 0.0) {
             UserProfileRepository.adjustAccountBalance(context, username, account, delta)
