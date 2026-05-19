@@ -131,7 +131,7 @@ class AddTransactionActivity : Activity(), AddTransactionContract.View {
         presenter.onViewReady(transactionId)
     }
 
-    // ── AddTransactionContract.View ───────────────────────────────────────
+    //Contract
 
     override fun getLoggedInUsername(): String = loggedInUsername
     override fun getEnteredNotes(): String     = editNotes.text.toString()

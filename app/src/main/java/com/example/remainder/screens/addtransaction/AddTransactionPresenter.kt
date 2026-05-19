@@ -26,7 +26,8 @@ class AddTransactionPresenter(
         val accounts = model.getAccountNames(context, view.getLoggedInUsername())
         selectedAccount = if (accounts.contains("Cash")) "Cash" else accounts.firstOrNull() ?: ""
 
-        // Default "To" account for Transfer: second account, or same if only one exists
+        //Default To account for the transfer is the second account. If there's only one, then that one account
+        //is selected.
         selectedAccountTo = accounts.firstOrNull { it != selectedAccount } ?: selectedAccount
 
         if (transactionId != null) {
@@ -44,8 +45,8 @@ class AddTransactionPresenter(
                 expression           = "%.2f".format(tx.amount)
                 isWant               = tx.tag.equals("Want", ignoreCase = true)
 
-                // For an existing Transfer, restore the "To" account from notes if encoded,
-                // otherwise fall back to default second account
+                //For an existing Transfer, restore the "To" account from notes if encoded,
+                //otherwise fall back to default second account
                 if (tx.type.equals("Transfer", ignoreCase = true)) {
                     selectedAccountTo = parseTransferDestination(tx.notes)
                         ?: accounts.firstOrNull { it != selectedAccount }
@@ -81,7 +82,7 @@ class AddTransactionPresenter(
 
     override fun onTypeSelected(type: String) {
         if (!type.equals("Transfer", ignoreCase = true)) {
-            // Reset category to first available for this type
+            //Reset category to first available for this type
             val newCategories = model.getCategories(context, view.getLoggedInUsername(), type)
             selectedCategory = newCategories.firstOrNull() ?: ""
             view.setCategoryButtonLabel(
@@ -94,7 +95,7 @@ class AddTransactionPresenter(
         applyTypeUI(type)
     }
 
-    // ── From account ──────────────────────────────────────────────────────
+    //FROM ACCOUNT=========
 
     override fun onAccountPickerRequested() {
         view.showAccountPicker(model.getAccountNames(context, view.getLoggedInUsername()))
@@ -112,7 +113,7 @@ class AddTransactionPresenter(
         }
     }
 
-    // ── To account (Transfer only) ────────────────────────────────────────
+    //TO ACCOUNT=============
 
     override fun onAccountToPickerRequested() {
         view.showAccountToPicker(model.getAccountNames(context, view.getLoggedInUsername()))
@@ -127,7 +128,7 @@ class AddTransactionPresenter(
         view.setAccountToButtonLabel(account)
     }
 
-    // ── Category ──────────────────────────────────────────────────────────
+    //CATEGORY===========
 
     override fun onCategoryPickerRequested() {
         view.showCategoryPicker(
@@ -140,14 +141,14 @@ class AddTransactionPresenter(
         view.setCategoryButtonLabel(category)
     }
 
-    // ── Want toggle ───────────────────────────────────────────────────────
+    //WANT TOGGLE BUTTON================
 
     override fun onWantToggleClicked() {
         isWant = !isWant
         view.setWantToggle(isWant)
     }
 
-    // ── Numpad ────────────────────────────────────────────────────────────
+    //CUSTOM NUMPAD / CALCULATOR=========================
 
     override fun onDigitPressed(digit: String) {
         expression = if (expression == "0") digit else expression + digit
@@ -186,7 +187,7 @@ class AddTransactionPresenter(
         }
     }
 
-    // ── Save ──────────────────────────────────────────────────────────────
+    //SAVE====================================
 
     override fun onSaveClicked() {
         val isTransfer = selectedType.equals("Transfer", ignoreCase = true)
@@ -261,16 +262,16 @@ class AddTransactionPresenter(
 
     override fun onCancelClicked() = view.closeScreen()
 
-    // ── Transfer save ─────────────────────────────────────────────────────
+    //TRANSFER SAVE
 
-    /**
-     * A Transfer is stored as two linked transactions:
-     *   1. Expense on the "From" account  (money leaves)
-     *   2. Income  on the "To"   account  (money arrives)
-     *
-     * Both share the same timestamp so they appear together in the list.
-     * The destination account is encoded in the notes as a suffix so it can
-     * be restored when editing: "[notes] →To: <accountName>"
+    /*
+      A Transfer is stored as two linked transactions:
+        1. Expense on the "From" account  (money leaves)
+        2. Income  on the "To"   account  (money arrives)
+
+      Both share the same timestamp so they appear together in the list.
+      The destination account is encoded in the notes as a suffix so it can
+      be restored when editing: "[notes] →To: <accountName>"
      */
     private fun saveTransfer(username: String, amount: Double, rawNotes: String, tag: String) {
         val ts            = System.currentTimeMillis()
@@ -302,7 +303,7 @@ class AddTransactionPresenter(
         view.showMessage("Transferred ₱%.2f from $selectedAccount to $selectedAccountTo".format(amount))
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────
+    //HELPER FUNCS=====================================================================
 
     private fun applyTypeUI(type: String) {
         val isTransfer = type.equals("Transfer", ignoreCase = true)

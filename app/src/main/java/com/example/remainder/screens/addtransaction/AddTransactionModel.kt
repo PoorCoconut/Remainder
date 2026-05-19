@@ -8,7 +8,7 @@ import java.util.UUID
 
 class AddTransactionModel {
 
-    // ── Profile data ──────────────────────────────────────────────────────
+    //PROFILE DATA======================
 
     fun getAccountNames(context: Context, username: String): List<String> {
         return UserProfileRepository.loadProfile(context, username).accounts.map { it.name }
@@ -29,7 +29,7 @@ class AddTransactionModel {
         }
     }
 
-    // ── Save ──────────────────────────────────────────────────────────────
+    //SAVE===============================
 
     fun saveTransaction(
         context: Context,
@@ -86,7 +86,7 @@ class AddTransactionModel {
         return transaction
     }
 
-    // ── Edit ──────────────────────────────────────────────────────────────
+    //EDIT=========================================
 
     fun loadTransaction(context: Context, id: String): Transaction? {
         return TransactionRepository.findById(context, id)
@@ -125,7 +125,7 @@ class AddTransactionModel {
         return updated
     }
 
-    // ── Balance helpers ───────────────────────────────────────────────────
+    //HELPERS FOR BALANCING==================================
 
     private fun applyBalanceDelta(
         context: Context, username: String, account: String, type: String, amount: Double
@@ -153,7 +153,7 @@ class AddTransactionModel {
         }
     }
 
-    // ── Expression evaluator ──────────────────────────────────────────────
+    //EXPRESSION EVALUATOR================================
 
     fun evaluateExpression(expression: String): Double? {
         return try {
